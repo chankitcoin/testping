@@ -1,0 +1,8 @@
+# Personal test results (router IP, connection data)
+results/
+
+# Local tool settings
+.claude/
+
+node_modules/
+*.tmp

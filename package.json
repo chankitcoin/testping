@@ -1,0 +1,7 @@
+{
+  "name": "ping-test-dashboard",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Ping test dashboard for YouTube, Google and Facebook",
+  "scripts": { "start": "node server.js" }
+}

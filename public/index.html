@@ -1,0 +1,1078 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ping Test Dashboard</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f4f5f7;
+  --surface-1: #ffffff;
+  --surface-2: #f0f1f3;
+  --border: #e2e4e8;
+  --text-primary: #191919;
+  --text-secondary: #666666;
+  --grid: #ececec;
+  --axis: #c9c9c9;
+  --accent: #257de0;
+  --accent-text: #ffffff;
+  --series-1: #257de0;
+  --series-2: #f47230;
+  --series-3: #00b894;
+  --series-4: #f2a600;
+  --good: #0a7d24;
+  --warn: #a86400;
+  --bad: #c62828;
+  --danger-bg: #c62828;
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) {
+    color-scheme: dark;
+    --bg: #111111;
+    --surface-1: #191919;
+    --surface-2: #222222;
+    --border: #2e2e2e;
+    --text-primary: #efefef;
+    --text-secondary: #9c9c9c;
+    --grid: #2a2a2a;
+    --axis: #444444;
+    --accent: #338ced;
+    --series-1: #338ced;
+    --series-2: #e76624;
+    --series-3: #00a888;
+    --series-4: #d28e05;
+    --good: #3fbf5a;
+    --warn: #e0a030;
+    --bad: #ef6b6b;
+    --danger-bg: #d64545;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #111111;
+  --surface-1: #191919;
+  --surface-2: #222222;
+  --border: #2e2e2e;
+  --text-primary: #efefef;
+  --text-secondary: #9c9c9c;
+  --grid: #2a2a2a;
+  --axis: #444444;
+  --accent: #338ced;
+  --series-1: #338ced;
+  --series-2: #e76624;
+  --series-3: #00a888;
+  --series-4: #d28e05;
+  --good: #3fbf5a;
+  --warn: #e0a030;
+  --bad: #ef6b6b;
+  --danger-bg: #d64545;
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text-primary);
+  font-family: "Segoe UI", "Noto Sans Thai", "Leelawadee UI", system-ui, sans-serif;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.wrap { max-width: 1240px; margin: 0 auto; padding: 20px 20px 40px; }
+header {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  margin-bottom: 16px; flex-wrap: wrap;
+}
+h1 { font-size: 20px; margin: 0; font-weight: 650; }
+h1 small { font-weight: 400; color: var(--text-secondary); font-size: 13px; margin-left: 8px; }
+h2 { font-size: 15px; margin: 0; font-weight: 600; }
+.pill {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 10px; border-radius: 999px; background: var(--surface-2);
+  color: var(--text-secondary); font-size: 12px; border: 1px solid var(--border);
+}
+.pill .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--text-secondary); }
+.pill.running .dot { background: var(--good); animation: pulse 1.2s infinite; }
+.pill.error .dot { background: var(--bad); }
+@keyframes pulse { 50% { opacity: .3; } }
+
+.card {
+  background: var(--surface-1); border: 1px solid var(--border);
+  border-radius: 12px; padding: 16px;
+}
+.controls { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px 24px; margin-bottom: 16px; }
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field > label, .field > span { font-size: 12px; color: var(--text-secondary); }
+.seg { display: inline-flex; background: var(--surface-2); border-radius: 8px; padding: 3px; border: 1px solid var(--border); }
+.seg button {
+  border: 0; background: transparent; color: var(--text-primary); font: inherit;
+  padding: 6px 12px; border-radius: 6px; cursor: pointer; min-width: 44px;
+}
+.seg button[aria-pressed="true"] { background: var(--surface-1); box-shadow: 0 1px 2px rgba(0,0,0,.15); font-weight: 600; }
+.seg button:disabled { cursor: not-allowed; opacity: .55; }
+select, input[type="text"] {
+  font: inherit; color: var(--text-primary); background: var(--surface-1);
+  border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px;
+}
+.btn {
+  font: inherit; border: 1px solid var(--border); background: var(--surface-1);
+  color: var(--text-primary); padding: 7px 14px; border-radius: 8px; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 6px;
+}
+a.btn { text-decoration: none; }
+.btn:hover:not(:disabled) { background: var(--surface-2); }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); font-weight: 600; padding: 9px 22px; }
+.btn.primary:hover:not(:disabled) { filter: brightness(1.08); background: var(--accent); }
+.btn.danger { background: var(--danger-bg); border-color: var(--danger-bg); color: #fff; font-weight: 600; padding: 9px 22px; }
+.btn.small { padding: 4px 10px; font-size: 12px; }
+.spacer { flex: 1; }
+
+.progress { margin-top: 14px; }
+.progress-bar { height: 6px; background: var(--surface-2); border-radius: 3px; overflow: hidden; }
+.progress-bar > div { height: 100%; width: 0; background: var(--accent); transition: width .3s; }
+.progress-bar.indeterminate > div { width: 30%; animation: indet 1.6s infinite linear; }
+@keyframes indet { from { transform: translateX(-100%); } to { transform: translateX(340%); } }
+.progress-text { display: flex; justify-content: space-between; font-size: 12px; color: var(--text-secondary); margin-top: 6px; font-variant-numeric: tabular-nums; }
+
+.viewing {
+  display: none; align-items: center; gap: 12px; margin-bottom: 16px;
+  padding: 10px 14px; border-radius: 10px; background: var(--surface-2); border: 1px dashed var(--axis);
+}
+.viewing.show { display: flex; }
+
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; margin-bottom: 16px; }
+.stat-head { display: flex; align-items: center; gap: 8px; }
+.swatch { width: 12px; height: 12px; border-radius: 3px; flex: none; }
+.stat-host { color: var(--text-secondary); font-size: 12px; margin-left: auto; }
+.stat-now { font-size: 36px; font-weight: 650; margin: 8px 0 2px; font-variant-numeric: tabular-nums; letter-spacing: -0.5px; }
+.stat-now small { font-size: 15px; font-weight: 400; color: var(--text-secondary); margin-left: 4px; }
+.quality { font-size: 12px; display: inline-flex; align-items: center; gap: 5px; color: var(--text-secondary); min-height: 18px; }
+.quality i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+.stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px 12px; margin-top: 12px; border-top: 1px solid var(--border); padding-top: 12px; }
+.stat-grid div { display: flex; flex-direction: column; }
+.stat-grid span { font-size: 11px; color: var(--text-secondary); }
+.stat-grid b { font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+.dual-now { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 8px; }
+.dual-now .stat-now { font-size: 30px; margin: 2px 0; }
+.m-label { font-size: 11px; color: var(--text-secondary); }
+.dual-table { margin-top: 10px; border-top: 1px solid var(--border); }
+.dual-table th, .dual-table td { padding: 4px 6px; font-size: 13px; border-bottom: 0; }
+.dual-table td:first-child { color: var(--text-secondary); font-size: 12px; }
+.dual-table td.num { font-weight: 600; }
+.method-legend { display: inline-flex; gap: 14px; padding-left: 14px; border-left: 1px solid var(--border); color: var(--text-primary); }
+.chart-card { margin-bottom: 16px; }
+.chart-top { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 8px; }
+.legend { display: flex; gap: 16px; flex-wrap: wrap; }
+.legend label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-size: 13px; user-select: none; }
+.legend input { margin: 0; accent-color: var(--accent); }
+.chart-box { position: relative; height: 340px; }
+#chart { width: 100%; height: 100%; display: block; }
+.tooltip {
+  position: absolute; pointer-events: none; display: none; z-index: 5;
+  background: var(--surface-1); border: 1px solid var(--border); border-radius: 8px;
+  padding: 8px 10px; font-size: 12px; box-shadow: 0 4px 14px rgba(0,0,0,.18); min-width: 150px;
+  font-variant-numeric: tabular-nums;
+}
+.tooltip .t-row { display: flex; align-items: center; gap: 6px; }
+.tooltip .t-row b { margin-left: auto; padding-left: 12px; }
+.tooltip .t-time { color: var(--text-secondary); margin-bottom: 4px; }
+.empty-msg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--text-secondary); pointer-events: none; }
+
+.history-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+th { font-size: 12px; font-weight: 500; color: var(--text-secondary); }
+td.num, th.num { text-align: right; }
+tr.active td { background: var(--surface-2); }
+.table-scroll { overflow-x: auto; }
+.actions { display: flex; gap: 6px; justify-content: flex-end; }
+.muted { color: var(--text-secondary); }
+.toast {
+  position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(80px);
+  background: var(--text-primary); color: var(--surface-1); padding: 10px 18px; border-radius: 8px;
+  transition: transform .25s; z-index: 50; font-size: 13px;
+}
+.toast.show { transform: translateX(-50%) translateY(0); }
+.note { font-size: 12px; color: var(--text-secondary); margin-top: 10px; }
+
+@media (max-width: 860px) {
+  .stats { grid-template-columns: 1fr; }
+  .chart-box { height: 280px; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Ping Test Dashboard <small>YouTube · Google · Facebook</small></h1>
+    <div style="display:flex;gap:8px;align-items:center">
+      <span class="pill" id="status"><span class="dot"></span><span id="statusText">พร้อมทดสอบ</span></span>
+      <button class="btn small" id="themeBtn" title="สลับธีม">🌓 ธีม</button>
+    </div>
+  </header>
+
+  <section class="card" style="margin-bottom:16px">
+    <div class="controls">
+      <div class="field">
+        <span>ระยะเวลาทดสอบ</span>
+        <div class="seg" id="durationSeg" role="group" aria-label="ระยะเวลาทดสอบ">
+          <button data-v="60" aria-pressed="false">1 นาที</button>
+          <button data-v="180" aria-pressed="false">3 นาที</button>
+          <button data-v="300" aria-pressed="true">5 นาที</button>
+          <button data-v="600" aria-pressed="false">10 นาที</button>
+          <button data-v="0" aria-pressed="false">จนกว่าจะกดหยุด</button>
+        </div>
+      </div>
+      <div class="field">
+        <label for="interval">ส่งปิงทุก</label>
+        <select id="interval">
+          <option value="500">0.5 วินาที</option>
+          <option value="1000" selected>1 วินาที</option>
+          <option value="2000">2 วินาที</option>
+          <option value="5000">5 วินาที</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="mode">วิธีวัด</label>
+        <select id="mode">
+          <option value="both" selected>ICMP + TCP พร้อมกัน</option>
+          <option value="icmp">ICMP Ping (แบบคำสั่ง ping)</option>
+          <option value="tcp">TCP Connect (พอร์ต 443)</option>
+        </select>
+      </div>
+      <label class="field" style="flex-direction:row;align-items:center;gap:6px;padding-bottom:8px">
+        <input type="checkbox" id="withRouter" checked> <span id="routerLabel">ปิงเราเตอร์ในบ้าน</span>
+      </label>
+      <div class="spacer"></div>
+      <a class="btn" href="report.html" target="_blank">📄 รายงานสำหรับยื่นเรื่อง</a>
+      <button class="btn primary" id="startBtn">▶ เริ่มทดสอบ</button>
+    </div>
+    <div class="progress">
+      <div class="progress-bar" id="progressBar"><div></div></div>
+      <div class="progress-text">
+        <span id="elapsedText">00:00</span>
+        <span id="sentText">ส่งแล้ว 0 รอบ</span>
+        <span id="remainText">ทดสอบ 5 นาที</span>
+      </div>
+    </div>
+  </section>
+
+  <div class="viewing" id="viewingBar">
+    <span>📂 กำลังดูผลที่บันทึกไว้: <b id="viewingName"></b> <span class="muted" id="viewingMeta"></span></span>
+    <div class="spacer"></div>
+    <button class="btn small" id="closeViewBtn">ปิดผลที่เปิดดู</button>
+  </div>
+
+  <section class="stats" id="stats"></section>
+
+  <section class="card chart-card">
+    <div class="chart-top">
+      <h2>ค่าปิงตามเวลา (ms)</h2>
+      <div class="legend" id="legend"></div>
+      <div class="spacer"></div>
+      <div class="seg" id="windowSeg" role="group" aria-label="ช่วงที่แสดงในกราฟ">
+        <button data-v="0" aria-pressed="true">ทั้งหมด</button>
+        <button data-v="60" aria-pressed="false">60 วิล่าสุด</button>
+      </div>
+    </div>
+    <div class="chart-box" id="chartBox">
+      <canvas id="chart" role="img" aria-label="กราฟค่าปิงของ YouTube, Google และ Facebook ตามเวลา"></canvas>
+      <div class="tooltip" id="tooltip"></div>
+      <div class="empty-msg" id="emptyMsg">กด “เริ่มทดสอบ” เพื่อเริ่มวัดค่าปิง</div>
+    </div>
+    <div class="note">เส้นที่ขาดหาย = แพ็กเก็ตสูญหาย / หมดเวลา (เกิน 2 วินาที) · ชี้เมาส์บนกราฟเพื่อดูค่าแต่ละจุด</div>
+  </section>
+
+  <section class="card">
+    <div class="history-head">
+      <h2>ผลการทดสอบที่บันทึกไว้</h2>
+      <div class="spacer"></div>
+      <label style="display:inline-flex;gap:6px;align-items:center;font-size:13px">
+        <input type="checkbox" id="autoSave" checked> บันทึกไฟล์ .json อัตโนมัติ
+      </label>
+      <button class="btn small" id="saveBtn" disabled>💾 บันทึกผลนี้</button>
+      <button class="btn small" id="exportCsvBtn" disabled>⬇ CSV ผลนี้</button>
+      <button class="btn small" id="exportAllBtn">⬇ ส่งออกทั้งหมด (JSON)</button>
+      <button class="btn small" id="importBtn">⬆ นำเข้า</button>
+      <input type="file" id="importFile" accept=".json,.csv,application/json,text/csv" hidden>
+    </div>
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>ชื่อ / วันที่</th>
+            <th>วิธีวัด</th>
+            <th class="num">ระยะเวลา</th>
+            <th class="num">YouTube เฉลี่ย</th>
+            <th class="num">Google เฉลี่ย</th>
+            <th class="num">Facebook เฉลี่ย</th>
+            <th class="num">เราเตอร์ เฉลี่ย</th>
+            <th class="num">สูญหาย</th>
+            <th class="num"></th>
+          </tr>
+        </thead>
+        <tbody id="historyBody"></tbody>
+      </table>
+    </div>
+  </section>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  const TARGETS = [
+    { key: 'youtube',  name: 'YouTube',  host: 'www.youtube.com',  color: '--series-1' },
+    { key: 'google',   name: 'Google',   host: 'www.google.com',   color: '--series-2' },
+    { key: 'facebook', name: 'Facebook', host: 'www.facebook.com', color: '--series-3' },
+    // Home router: ICMP only, and only in tests that included it.
+    { key: 'router', name: 'เราเตอร์ในบ้าน', host: '', color: '--series-4', icmpOnly: true, optional: true },
+  ];
+  const INTERNET = TARGETS.filter((t) => !t.optional);
+  const STORE_KEY = 'pingdash.history.v1';
+  const $ = (id) => document.getElementById(id);
+
+  // ---------- state ----------
+  let duration = 300;        // seconds, 0 = until stopped
+  let chartWindow = 0;       // seconds, 0 = all
+  let running = false;
+  let current = null;        // the live (or last finished) test
+  let viewing = null;        // a saved test opened for viewing
+  let abortCtl = null;
+  const visible = { youtube: true, google: true, facebook: true, router: true };
+  let history = [];
+
+  const shown = () => viewing || current;
+
+  // Measurement methods. In a "both" test ICMP keeps the plain key ("google")
+  // and TCP uses "google_tcp"; single-method tests always use the plain key.
+  const METHOD = { icmp: { label: 'ICMP', dash: [] }, tcp: { label: 'TCP', dash: [6, 4] } };
+  const visibleMethod = { icmp: true, tcp: true };
+  const methodsOf = (test) => test.mode === 'both' ? ['icmp', 'tcp'] : [test.mode === 'tcp' ? 'tcp' : 'icmp'];
+  const keyOf = (test, tkey, m) => test.mode === 'both' && m === 'tcp' ? tkey + '_tcp' : tkey;
+  const modeLabel = (mode) => mode === 'both' ? 'ICMP + TCP' : mode === 'tcp' ? 'TCP 443' : 'ICMP';
+  const methodsFor = (test, t) => t.icmpOnly ? ['icmp'] : methodsOf(test);
+  const hasRouter = (test) => !!(test && test.targets && test.targets.router);
+  const targetsOf = (test) => TARGETS.filter((t) => !t.optional || hasRouter(test));
+  function seriesOf(test) {
+    const both = test.mode === 'both';
+    const out = [];
+    for (const t of targetsOf(test)) for (const m of methodsFor(test, t)) {
+      out.push({ t, m, key: keyOf(test, t.key, m), color: t.color,
+        dash: both ? METHOD[m].dash : [], name: both && !t.icmpOnly ? `${t.name} ${METHOD[m].label}` : t.name,
+        on: visible[t.key] && (!both || visibleMethod[m]) });
+    }
+    return out;
+  }
+
+  // ---------- utils ----------
+  const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+  const pad = (n) => String(n).padStart(2, '0');
+  function fmtClock(sec) {
+    sec = Math.max(0, Math.floor(sec));
+    const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+    return h ? `${h}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`;
+  }
+  const fmtMs = (v) => v == null || !isFinite(v) ? '–' : (v < 10 ? v.toFixed(1) : Math.round(v).toString());
+  const fmtDate = (t) => new Date(t).toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' });
+  const durLabel = (s) => s ? `${s / 60} นาที` : 'จนกว่าจะหยุด';
+  function toast(msg) {
+    const el = $('toast'); el.textContent = msg; el.classList.add('show');
+    clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), 2400);
+  }
+  function setStatus(text, cls) {
+    $('statusText').textContent = text;
+    $('status').className = 'pill' + (cls ? ' ' + cls : '');
+  }
+
+  function computeStats(test, key) {
+    const vals = test.samples.map((s) => s[key]);
+    const ok = vals.filter((v) => v != null);
+    const sent = vals.length;
+    if (!ok.length) return { sent, ok: 0, last: vals.length ? vals[vals.length - 1] : undefined, avg: null, min: null, max: null, jitter: null, loss: sent ? 100 : null };
+    let sum = 0, min = Infinity, max = -Infinity, jsum = 0, jn = 0, prev = null;
+    for (const v of ok) {
+      sum += v; if (v < min) min = v; if (v > max) max = v;
+      if (prev != null) { jsum += Math.abs(v - prev); jn++; }
+      prev = v;
+    }
+    return {
+      sent, ok: ok.length, last: vals[vals.length - 1],
+      avg: sum / ok.length, min, max,
+      jitter: jn ? jsum / jn : 0,
+      loss: ((sent - ok.length) / sent) * 100,
+    };
+  }
+  function quality(avg, loss) {
+    if (avg == null) return null;
+    if (loss >= 5 || avg >= 150) return { text: 'แย่', color: '--bad' };
+    if (loss >= 1 || avg >= 60) return { text: 'พอใช้', color: '--warn' };
+    return { text: 'ดี', color: '--good' };
+  }
+
+  // ---------- stats cards ----------
+  function buildCards() {
+    $('stats').innerHTML = TARGETS.map((t) => `
+      <article class="card" id="card-${t.key}">
+        <div class="stat-head">
+          <span class="swatch" style="background:var(${t.color})"></span>
+          <h2>${t.name}</h2>
+          <span class="stat-host">${t.host}</span>
+        </div>
+        <div data-f="body"></div>
+      </article>`).join('');
+    $('legend').innerHTML = TARGETS.map((t) => `
+      <label><input type="checkbox" data-k="${t.key}" checked>
+      <span class="swatch" style="background:var(${t.color})"></span>${t.name}</label>`).join('') +
+      `<span class="method-legend" id="methodLegend">` +
+      Object.entries(METHOD).map(([m, d]) => `
+      <label><input type="checkbox" data-m="${m}" checked>
+      <svg width="22" height="8" aria-hidden="true"><line x1="1" y1="4" x2="21" y2="4" stroke="currentColor" stroke-width="2" stroke-dasharray="${d.dash.join(' ')}"/></svg>${d.label}</label>`).join('') +
+      `</span>`;
+    $('legend').addEventListener('change', (e) => {
+      if (e.target.dataset.k) visible[e.target.dataset.k] = e.target.checked;
+      if (e.target.dataset.m) visibleMethod[e.target.dataset.m] = e.target.checked;
+      drawChart();
+    });
+  }
+
+  const STAT_ROWS = [
+    ['เฉลี่ย', (s) => fmtMs(s.avg)], ['ต่ำสุด', (s) => fmtMs(s.min)], ['สูงสุด', (s) => fmtMs(s.max)],
+    ['Jitter', (s) => fmtMs(s.jitter)], ['สูญหาย', (s) => s.loss == null ? '–' : s.loss.toFixed(1) + '%'],
+    ['ตอบกลับ', (s) => `${s.ok}/${s.sent}`],
+  ];
+  function qualityHtml(s, suffix) {
+    const q = quality(s.avg, s.loss);
+    return q ? `<i style="background:var(${q.color})"></i>${suffix}คุณภาพ: ${q.text}`
+             : `<i style="background:var(--bad)"></i>${suffix}ไม่ได้รับการตอบกลับ`;
+  }
+  const bigText = (v) => v === null ? 'หมดเวลา' : fmtMs(v);
+
+  function renderCards() {
+    const test = shown();
+    const live = running && !viewing;
+    const ref = test || draftTest();
+    for (const t of TARGETS) {
+      const card = $('card-' + t.key);
+      const inTest = targetsOf(ref).includes(t);
+      card.hidden = !inTest;
+      if (!inTest) continue;
+      if (t.optional) card.querySelector('.stat-host').textContent = (ref.targets && ref.targets[t.key]) || '';
+      const body = card.querySelector('[data-f="body"]');
+      const methods = methodsFor(ref, t);
+      const has = test && test.samples.length;
+      const stats = methods.map((m) => has ? computeStats(test, keyOf(test, t.key, m)) : null);
+      const what = live ? 'ค่าล่าสุด' : 'ค่าเฉลี่ย';
+
+      if (methods.length === 1) {
+        const s = stats[0];
+        body.innerHTML = `
+          <div class="stat-now"><span>${s ? bigText(live ? s.last : s.avg) : '–'}</span><small>ms</small></div>
+          <div class="quality">${s ? qualityHtml(s, '') + ` · ${what}` : ''}</div>
+          <div class="stat-grid">${STAT_ROWS.map(([l, f]) => `<div><span>${l}</span><b>${s ? f(s) : '–'}</b></div>`).join('')}</div>`;
+      } else {
+        body.innerHTML = `
+          <div class="dual-now">${methods.map((m, i) => {
+            const s = stats[i];
+            return `<div><span class="m-label">${METHOD[m].label} · ${what}</span>
+              <div class="stat-now"><span>${s ? bigText(live ? s.last : s.avg) : '–'}</span><small>ms</small></div>
+              <div class="quality">${s ? qualityHtml(s, '') : ''}</div></div>`;
+          }).join('')}</div>
+          <table class="dual-table"><thead><tr><th></th>${methods.map((m) => `<th class="num">${METHOD[m].label}</th>`).join('')}</tr></thead>
+          <tbody>${STAT_ROWS.map(([l, f]) => `<tr><td>${l}</td>${stats.map((s) => `<td class="num">${s ? f(s) : '–'}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+      }
+    }
+    const lg = $('methodLegend');
+    if (lg) lg.style.display = ref.mode === 'both' ? 'inline-flex' : 'none';
+    const rl = $('legend').querySelector('[data-k="router"]');
+    if (rl) rl.closest('label').hidden = !hasRouter(ref);
+  }
+  // What the next test would look like, for the idle screen.
+  function draftTest() {
+    return { mode: $('mode').value, targets: routerHost && $('withRouter').checked ? { router: routerHost } : {} };
+  }
+  let routerHost = null;
+  async function loadRouter() {
+    try {
+      const t = await (await fetch('/api/targets', { cache: 'no-store' })).json();
+      routerHost = t.router || null;
+    } catch { routerHost = null; }
+    $('routerLabel').textContent = routerHost ? `ปิงเราเตอร์ในบ้าน (${routerHost})` : 'ไม่พบเราเตอร์ในบ้าน';
+    $('withRouter').disabled = !routerHost;
+    if (!routerHost) $('withRouter').checked = false;
+    if (!shown()) renderCards();
+  }
+
+  // ---------- chart ----------
+  const canvas = $('chart');
+  const ctx = canvas.getContext('2d');
+  const PAD = { l: 48, r: 84, t: 12, b: 28 };
+  let geo = null; // geometry of last draw, for hover
+
+  function niceMax(v) {
+    if (v <= 0) return 10;
+    const p = Math.pow(10, Math.floor(Math.log10(v)));
+    for (const m of [1, 2, 2.5, 5, 10]) if (m * p >= v) return m * p;
+    return 10 * p;
+  }
+
+  function drawChart() {
+    const box = $('chartBox');
+    const dpr = window.devicePixelRatio || 1;
+    const W = box.clientWidth, H = box.clientHeight;
+    if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) {
+      canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+    }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+
+    const test = shown();
+    const samples = test ? test.samples : [];
+    $('emptyMsg').style.display = samples.length ? 'none' : 'flex';
+    if (!samples.length) { geo = null; return; }
+
+    const t0 = test.startedAt;
+    const lastSec = (samples[samples.length - 1].t - t0) / 1000;
+    let xMin = 0, xMax;
+    if (chartWindow) {
+      xMax = Math.max(lastSec, chartWindow);
+      xMin = xMax - chartWindow;
+    } else {
+      xMax = test.durationSec && !test.endedAt ? test.durationSec : Math.max(lastSec, 10);
+    }
+    const inView = samples.filter((s) => (s.t - t0) / 1000 >= xMin - 1);
+
+    const series = seriesOf(test).filter((sr) => sr.on);
+    PAD.r = test.mode === 'both' ? 128 : 84; // room for "Facebook ICMP 18" end labels
+    let yMaxData = 0;
+    for (const s of inView) for (const sr of series) if (s[sr.key] != null) yMaxData = Math.max(yMaxData, s[sr.key]);
+    const yMax = niceMax(yMaxData * 1.1 || 10);
+
+    const pw = W - PAD.l - PAD.r, ph = H - PAD.t - PAD.b;
+    const X = (sec) => PAD.l + ((sec - xMin) / (xMax - xMin || 1)) * pw;
+    const Y = (v) => PAD.t + ph - (v / yMax) * ph;
+    geo = { X, Y, xMin, xMax, t0, pw, ph, W, H, samples: inView, series };
+
+    const font = '12px "Segoe UI", "Noto Sans Thai", system-ui, sans-serif';
+    ctx.font = font;
+    ctx.textBaseline = 'middle';
+
+    // grid + y labels
+    const steps = 5;
+    ctx.lineWidth = 1;
+    for (let i = 0; i <= steps; i++) {
+      const v = (yMax / steps) * i, y = Math.round(Y(v)) + 0.5;
+      ctx.strokeStyle = i === 0 ? css('--axis') : css('--grid');
+      ctx.beginPath(); ctx.moveTo(PAD.l, y); ctx.lineTo(PAD.l + pw, y); ctx.stroke();
+      ctx.fillStyle = css('--text-secondary'); ctx.textAlign = 'right';
+      ctx.fillText(v % 1 ? v.toFixed(1) : v, PAD.l - 8, y);
+    }
+    // x labels
+    const span = xMax - xMin;
+    const tickChoices = [5, 10, 15, 30, 60, 120, 300, 600, 1200, 1800, 3600];
+    const tick = tickChoices.find((c) => span / c <= Math.max(3, Math.floor(pw / 80))) || 7200;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    for (let s = Math.ceil(xMin / tick) * tick; s <= xMax + 0.001; s += tick) {
+      ctx.fillStyle = css('--text-secondary');
+      ctx.fillText(fmtClock(s), X(s), PAD.t + ph + 8);
+    }
+
+    // lines
+    const ends = [];
+    ctx.save();
+    ctx.beginPath(); ctx.rect(PAD.l, PAD.t - 2, pw, ph + 4); ctx.clip();
+    for (const sr of series) {
+      const k = sr.key;
+      const color = css(sr.color);
+      ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.lineCap = sr.dash.length ? 'butt' : 'round';
+      ctx.setLineDash(sr.dash);
+      ctx.beginPath();
+      let pen = false, last = null, single = [];
+      for (let i = 0; i < inView.length; i++) {
+        const s = inView[i], v = s[k];
+        if (v == null) { pen = false; continue; }
+        const x = X((s.t - t0) / 1000), y = Y(v);
+        if (!pen) {
+          ctx.moveTo(x, y); pen = true;
+          const next = inView[i + 1];
+          if (!next || next[k] == null) single.push([x, y]);
+        } else ctx.lineTo(x, y);
+        last = { x, y, v };
+      }
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = color;
+      for (const [x, y] of single) { ctx.beginPath(); ctx.arc(x, y, 3, 0, Math.PI * 2); ctx.fill(); }
+      // packet loss ticks along the baseline
+      ctx.strokeStyle = color; ctx.lineWidth = 2;
+      for (const s of inView) {
+        if (s[k] !== null) continue;
+        const x = X((s.t - t0) / 1000);
+        ctx.beginPath(); ctx.moveTo(x, PAD.t + ph); ctx.lineTo(x, PAD.t + ph - 6); ctx.stroke();
+      }
+      if (last) ends.push({ name: sr.name, color, ...last });
+    }
+    ctx.restore();
+
+    // end markers + direct labels (nudged apart so they don't collide)
+    ends.sort((a, b) => a.y - b.y);
+    const labelYs = ends.map((e) => e.y);
+    const GAP = 15, top = PAD.t + 6, bottom = PAD.t + ph;
+    for (let i = 1; i < labelYs.length; i++) if (labelYs[i] - labelYs[i - 1] < GAP) labelYs[i] = labelYs[i - 1] + GAP;
+    for (let i = labelYs.length - 1; i >= 0; i--) labelYs[i] = Math.min(labelYs[i], bottom - (labelYs.length - 1 - i) * GAP);
+    for (let i = 0; i < labelYs.length; i++) labelYs[i] = Math.max(labelYs[i], top + i * GAP);
+    ends.forEach((e, i) => {
+      ctx.fillStyle = css('--surface-1');
+      ctx.beginPath(); ctx.arc(e.x, e.y, 6, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = e.color;
+      ctx.beginPath(); ctx.arc(e.x, e.y, 4, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = css('--text-primary'); ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+      const lx = Math.min(e.x + 10, W - PAD.r + 8);
+      ctx.fillText(`${e.name} ${fmtMs(e.v)}`, lx, labelYs[i]);
+    });
+
+    if (hoverX != null) drawCrosshair();
+  }
+
+  // hover crosshair + tooltip
+  let hoverX = null;
+  function nearestSample(mx) {
+    if (!geo || !geo.samples.length) return null;
+    let best = null, bd = Infinity;
+    for (const s of geo.samples) {
+      const d = Math.abs(geo.X((s.t - geo.t0) / 1000) - mx);
+      if (d < bd) { bd = d; best = s; }
+    }
+    return best;
+  }
+  function drawCrosshair() {
+    const s = nearestSample(hoverX);
+    const tip = $('tooltip');
+    if (!s) { tip.style.display = 'none'; return; }
+    const x = Math.round(geo.X((s.t - geo.t0) / 1000)) + 0.5;
+    ctx.strokeStyle = css('--axis'); ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(x, PAD.t); ctx.lineTo(x, PAD.t + geo.ph); ctx.stroke();
+    for (const sr of geo.series) {
+      if (s[sr.key] == null) continue;
+      const y = geo.Y(s[sr.key]);
+      ctx.fillStyle = css('--surface-1'); ctx.beginPath(); ctx.arc(x, y, 6, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = css(sr.color); ctx.beginPath(); ctx.arc(x, y, 4, 0, Math.PI * 2); ctx.fill();
+    }
+    tip.innerHTML = `<div class="t-time">${fmtClock((s.t - geo.t0) / 1000)} · ${new Date(s.t).toLocaleTimeString('th-TH')}</div>` +
+      geo.series.map((sr) => `<div class="t-row"><span class="swatch" style="background:var(${sr.color})"></span>${sr.name}<b>${s[sr.key] == null ? 'หมดเวลา' : fmtMs(s[sr.key]) + ' ms'}</b></div>`).join('');
+    tip.style.display = 'block';
+    const tw = tip.offsetWidth;
+    tip.style.left = (x + 14 + tw > geo.W ? x - 14 - tw : x + 14) + 'px';
+    tip.style.top = PAD.t + 8 + 'px';
+  }
+  canvas.addEventListener('mousemove', (e) => {
+    const r = canvas.getBoundingClientRect();
+    hoverX = e.clientX - r.left; drawChart();
+  });
+  canvas.addEventListener('mouseleave', () => { hoverX = null; $('tooltip').style.display = 'none'; drawChart(); });
+  window.addEventListener('resize', drawChart);
+
+  // ---------- test loop ----------
+  function setControlsDisabled(dis) {
+    document.querySelectorAll('#durationSeg button').forEach((b) => b.disabled = dis);
+    $('interval').disabled = dis; $('mode').disabled = dis; $('withRouter').disabled = dis || !routerHost;
+  }
+  function updateProgress() {
+    const test = current;
+    const bar = $('progressBar');
+    if (!test || viewing) {
+      bar.classList.remove('indeterminate'); bar.firstElementChild.style.width = '0';
+      $('elapsedText').textContent = '00:00'; $('sentText').textContent = 'ส่งแล้ว 0 รอบ';
+      $('remainText').textContent = 'ทดสอบ ' + durLabel(duration);
+      return;
+    }
+    const elapsed = ((test.endedAt || Date.now()) - test.startedAt) / 1000;
+    $('elapsedText').textContent = fmtClock(elapsed);
+    $('sentText').textContent = `ส่งแล้ว ${test.samples.length} รอบ`;
+    if (test.durationSec) {
+      bar.classList.remove('indeterminate');
+      bar.firstElementChild.style.width = Math.min(100, (elapsed / test.durationSec) * 100) + '%';
+      $('remainText').textContent = running ? `เหลือ ${fmtClock(test.durationSec - elapsed)}` : 'เสร็จสิ้น';
+    } else {
+      bar.classList.toggle('indeterminate', running);
+      bar.firstElementChild.style.width = running ? '' : '100%';
+      $('remainText').textContent = running ? 'ทดสอบจนกว่าจะกดหยุด' : 'หยุดแล้ว';
+    }
+  }
+
+  async function start() {
+    if (running) return;
+    if (viewing) closeView();
+    current = {
+      id: 't' + Date.now().toString(36),
+      name: '',
+      startedAt: Date.now(),
+      endedAt: null,
+      mode: $('mode').value,
+      intervalMs: Number($('interval').value),
+      durationSec: duration,
+      targets: { ...Object.fromEntries(INTERNET.map((t) => [t.key, t.host])), ...draftTest().targets },
+      samples: [],
+    };
+    lastCheckpoint = Date.now();
+    running = true;
+    abortCtl = new AbortController();
+    $('startBtn').textContent = '■ หยุดทดสอบ';
+    $('startBtn').className = 'btn danger';
+    $('saveBtn').disabled = true; $('exportCsvBtn').disabled = true;
+    setControlsDisabled(true);
+    setStatus('กำลังทดสอบ…', 'running');
+    renderAll();
+
+    const ticker = setInterval(updateProgress, 250);
+    const test = current;
+    try {
+      while (running) {
+        const tickStart = performance.now();
+        if (test.durationSec && Date.now() - test.startedAt >= test.durationSec * 1000) break;
+        let data;
+        try {
+          const res = await fetch(`/api/ping?mode=${test.mode}&router=${hasRouter(test) ? 1 : 0}`, { signal: abortCtl.signal, cache: 'no-store' });
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          data = await res.json();
+        } catch (err) {
+          if (err.name === 'AbortError') break;
+          throw err;
+        }
+        if (!running) break;
+        test.samples.push({ t: data.t, ...data.results });
+        // Checkpoint to disk every 30 s so a closed tab or crash keeps the data.
+        if ($('autoSave').checked && Date.now() - lastCheckpoint >= 30000) saveCurrent(true);
+        renderAll();
+        const wait = test.intervalMs - (performance.now() - tickStart);
+        if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+      }
+      finish();
+    } catch (err) {
+      console.error(err);
+      finish();
+      setStatus('ติดต่อเซิร์ฟเวอร์ไม่ได้ — รัน node server.js หรือยัง?', 'error');
+      toast('ติดต่อเซิร์ฟเวอร์ปิงไม่ได้');
+    } finally {
+      clearInterval(ticker);
+    }
+  }
+
+  function stop() {
+    if (!running) return;
+    running = false;
+    if (abortCtl) abortCtl.abort();
+  }
+
+  function finish() {
+    if (!current) return;
+    running = false;
+    current.endedAt = Date.now();
+    $('startBtn').textContent = '▶ เริ่มทดสอบ';
+    $('startBtn').className = 'btn primary';
+    setControlsDisabled(false);
+    setStatus(current.samples.length ? 'ทดสอบเสร็จแล้ว' : 'พร้อมทดสอบ');
+    const has = current.samples.length > 0;
+    $('saveBtn').disabled = !has; $('exportCsvBtn').disabled = !has;
+    if (has && $('autoSave').checked) saveCurrent(true);
+    renderAll();
+  }
+
+  // ---------- history (stored as .json files in the server's results folder) ----------
+  async function api(method, url, body) {
+    const res = await fetch(url, {
+      method, cache: 'no-store',
+      headers: body ? { 'Content-Type': 'application/json' } : undefined,
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    return res.json();
+  }
+  async function saveToDisk(tests) {
+    try { await api('POST', '/api/results', tests); return true; }
+    catch (err) { console.error(err); toast('บันทึกไฟล์ไม่สำเร็จ — เซิร์ฟเวอร์ยังทำงานอยู่ไหม?'); return false; }
+  }
+  // Insert or replace a test in the list (by id), then write it to disk.
+  function upsert(test) {
+    const copy = JSON.parse(JSON.stringify(test));
+    const i = history.findIndex((h) => h.id === copy.id);
+    if (i >= 0) history[i] = copy; else history.push(copy);
+    history.sort((a, b) => b.startedAt - a.startedAt);
+    renderHistory();
+    return saveToDisk(copy);
+  }
+  async function initHistory() {
+    try {
+      history = await api('GET', '/api/results');
+    } catch (err) {
+      console.error(err);
+      setStatus('ติดต่อเซิร์ฟเวอร์ไม่ได้ — รัน node server.js หรือยัง?', 'error');
+      return;
+    }
+    // One-time move of results saved by the older version (browser storage) into files.
+    let old = [];
+    try { old = JSON.parse(localStorage.getItem(STORE_KEY)) || []; } catch {}
+    const missing = old.filter((o) => o && o.id && !history.some((h) => h.id === o.id));
+    if (missing.length && await saveToDisk(missing)) {
+      history.push(...missing);
+      history.sort((a, b) => b.startedAt - a.startedAt);
+      toast(`ย้ายผลเดิม ${missing.length} รายการไปเก็บเป็นไฟล์แล้ว`);
+    }
+    if (!missing.length || history.length) localStorage.removeItem(STORE_KEY);
+    renderHistory();
+  }
+  function defaultName(test) {
+    return `ทดสอบ ${new Date(test.startedAt).toLocaleString('th-TH', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`;
+  }
+  // auto: checkpoint during a run or save at the end. Manual: also asks for a name.
+  async function saveCurrent(auto) {
+    if (!current || !current.samples.length) return;
+    if (!current.name) current.name = defaultName(current);
+    if (!auto) {
+      const input = prompt('ตั้งชื่อผลการทดสอบ', current.name);
+      if (input === null) return;
+      current.name = input.trim() || current.name;
+    }
+    const snapshot = { ...current, endedAt: current.endedAt || current.samples.at(-1).t };
+    lastCheckpoint = Date.now();
+    if (await upsert(snapshot) && !running) toast(auto ? 'บันทึกไฟล์ผลอัตโนมัติแล้ว' : 'บันทึกไฟล์ผลแล้ว');
+  }
+  let lastCheckpoint = 0;
+
+  function renderHistory() {
+    const body = $('historyBody');
+    if (!history.length) {
+      body.innerHTML = `<tr><td colspan="9" class="muted" style="text-align:center;padding:24px">ยังไม่มีผลที่บันทึกไว้</td></tr>`;
+      return;
+    }
+    body.innerHTML = history.map((h) => {
+      const st = TARGETS.map((t) => targetsOf(h).includes(t) ? methodsFor(h, t).map((m) => computeStats(h, keyOf(h, t.key, m))) : []);
+      const flat = st.flat();
+      const totalSent = flat.reduce((a, s) => a + s.sent, 0);
+      const totalOk = flat.reduce((a, s) => a + s.ok, 0);
+      const loss = totalSent ? ((totalSent - totalOk) / totalSent) * 100 : 0;
+      const realDur = ((h.endedAt || h.startedAt) - h.startedAt) / 1000;
+      return `<tr class="${viewing && viewing.id === h.id ? 'active' : ''}">
+        <td><b>${escapeHtml(h.name || defaultName(h))}</b>${running && current && current.id === h.id ? ' <span class="muted">(กำลังทดสอบ…)</span>' : ''}<br><span class="muted" style="font-size:12px">${fmtDate(h.startedAt)}</span></td>
+        <td>${modeLabel(h.mode)} · ${h.intervalMs / 1000}s</td>
+        <td class="num">${fmtClock(realDur)}</td>
+        ${st.map((ss) => `<td class="num">${ss.length ? ss.map((s) => fmtMs(s.avg)).join(' / ') + ' ms' : '–'}</td>`).join('')}
+        <td class="num">${loss.toFixed(1)}%</td>
+        <td class="num"><div class="actions">
+          <button class="btn small" data-act="view" data-id="${h.id}">ดู</button>
+          <button class="btn small" data-act="csv" data-id="${h.id}">CSV</button>
+          <button class="btn small" data-act="json" data-id="${h.id}">JSON</button>
+          <button class="btn small" data-act="rename" data-id="${h.id}">เปลี่ยนชื่อ</button>
+          <button class="btn small" data-act="del" data-id="${h.id}">ลบ</button>
+        </div></td>
+      </tr>`;
+    }).join('');
+  }
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+
+  $('historyBody').addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-act]');
+    if (!btn) return;
+    const h = history.find((x) => x.id === btn.dataset.id);
+    if (!h) return;
+    switch (btn.dataset.act) {
+      case 'view':
+        if (running) { toast('หยุดการทดสอบก่อนจึงจะเปิดดูผลเก่าได้'); return; }
+        openView(h); break;
+      case 'csv': download(`${fileBase(h)}.csv`, toCsv(h), 'text/csv'); break;
+      case 'json': download(`${fileBase(h)}.json`, JSON.stringify({ app: 'pingdash', version: 1, tests: [h] }, null, 2), 'application/json'); break;
+      case 'rename': {
+        const n = prompt('ชื่อใหม่', h.name || defaultName(h));
+        if (n !== null && n.trim()) {
+          h.name = n.trim();
+          if (current && current.id === h.id) current.name = h.name;
+          saveToDisk(h); renderHistory();
+          if (viewing && viewing.id === h.id) openView(h);
+        }
+        break;
+      }
+      case 'del':
+        if (running && current && current.id === h.id) { toast('หยุดการทดสอบก่อนจึงจะลบผลนี้ได้'); return; }
+        if (!confirm(`ลบ "${h.name || defaultName(h)}" ?\nไฟล์ results/${h.id}.json จะถูกลบด้วย`)) return;
+        api('DELETE', '/api/results/' + encodeURIComponent(h.id))
+          .then(() => {
+            history = history.filter((x) => x !== h);
+            if (viewing && viewing.id === h.id) closeView();
+            renderHistory();
+          })
+          .catch(() => toast('ลบไฟล์ไม่สำเร็จ'));
+        break;
+    }
+  });
+
+  function openView(h) {
+    viewing = h;
+    $('viewingBar').classList.add('show');
+    $('viewingName').textContent = h.name || defaultName(h);
+    $('viewingMeta').textContent = `· ${fmtDate(h.startedAt)} · ${modeLabel(h.mode)} · ${h.samples.length} รอบ`;
+    renderAll();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+  function closeView() {
+    viewing = null;
+    $('viewingBar').classList.remove('show');
+    renderAll();
+  }
+  $('closeViewBtn').addEventListener('click', closeView);
+
+  // ---------- export / import ----------
+  const fileBase = (h) => {
+    const d = new Date(h.startedAt);
+    return `ping-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`;
+  };
+  // CSV columns are "<target>_<method>_ms", e.g. google_icmp_ms, google_tcp_ms
+  const csvCols = (h) => targetsOf(h).flatMap((t) => methodsFor(h, t).map((m) => ({ col: `${t.key}_${m}_ms`, key: keyOf(h, t.key, m) })));
+  function toCsv(h) {
+    const cols = csvCols(h);
+    const rows = [['timestamp', 'elapsed_s', ...cols.map((c) => c.col)]];
+    for (const s of h.samples) {
+      rows.push([new Date(s.t).toISOString(), ((s.t - h.startedAt) / 1000).toFixed(1), ...cols.map((c) => s[c.key] == null ? '' : s[c.key])]);
+    }
+    return '﻿' + rows.map((r) => r.join(',')).join('\r\n');
+  }
+  function download(name, text, type) {
+    const url = URL.createObjectURL(new Blob([text], { type: type + ';charset=utf-8' }));
+    const a = Object.assign(document.createElement('a'), { href: url, download: name });
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  $('exportCsvBtn').addEventListener('click', () => { const t = shown(); if (t) download(`${fileBase(t)}.csv`, toCsv(t), 'text/csv'); });
+  $('exportAllBtn').addEventListener('click', () => {
+    if (!history.length) { toast('ยังไม่มีผลที่บันทึกไว้ให้ส่งออก'); return; }
+    const d = new Date();
+    download(`ping-history-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}.json`,
+      JSON.stringify({ app: 'pingdash', version: 1, exportedAt: d.toISOString(), tests: history }, null, 2), 'application/json');
+  });
+  $('saveBtn').addEventListener('click', () => saveCurrent(false));
+  $('importBtn').addEventListener('click', () => $('importFile').click());
+  $('importFile').addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const tests = /\.csv$/i.test(file.name) ? [fromCsv(text, file.name)] : parseJsonTests(text);
+      const added = [];
+      for (const t of tests) {
+        if (history.some((h) => h.id === t.id)) {
+          if (history.some((h) => h.id === t.id && h.startedAt === t.startedAt && h.samples.length === t.samples.length)) continue;
+          t.id = newId();
+        }
+        added.push(t);
+      }
+      if (!added.length) { toast('ผลในไฟล์มีอยู่แล้วทั้งหมด'); return; }
+      if (!await saveToDisk(added)) return;
+      history.push(...added);
+      history.sort((a, b) => b.startedAt - a.startedAt);
+      renderHistory();
+      toast(`นำเข้า ${added.length} ผลการทดสอบแล้ว`);
+    } catch (err) {
+      console.error(err);
+      toast('นำเข้าไม่สำเร็จ: ' + err.message);
+    }
+  });
+  const newId = () => 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  function validTest(t) {
+    if (!t || typeof t !== 'object' || !Array.isArray(t.samples) || !isFinite(t.startedAt)) throw new Error('รูปแบบไฟล์ไม่ถูกต้อง');
+    const clean = (v) => (v === null || v === '' || v === undefined) ? null : (isFinite(Number(v)) ? Number(v) : null);
+    const mode = t.mode === 'tcp' || t.mode === 'both' ? t.mode : 'icmp';
+    const withRouter = !!(t.targets && t.targets.router) || t.samples.some((s) => s && s.router != null);
+    const shape = { mode, targets: withRouter ? { router: String((t.targets && t.targets.router) || 'router') } : {} };
+    const keys = targetsOf(shape).flatMap((x) => methodsFor(shape, x).map((m) => keyOf(shape, x.key, m)));
+    return {
+      id: /^[A-Za-z0-9_-]{1,64}$/.test(String(t.id)) ? String(t.id) : newId(),
+      name: String(t.name || ''),
+      startedAt: Number(t.startedAt),
+      endedAt: Number(t.endedAt) || Number(t.samples.at(-1)?.t) || Number(t.startedAt),
+      mode,
+      intervalMs: Number(t.intervalMs) || 1000,
+      durationSec: Number(t.durationSec) || 0,
+      targets: { ...Object.fromEntries(INTERNET.map((x) => [x.key, x.host])), ...shape.targets },
+      samples: t.samples.filter((s) => s && isFinite(s.t)).map((s) => ({ t: Number(s.t), ...Object.fromEntries(keys.map((k) => [k, clean(s[k])])) })),
+    };
+  }
+  function parseJsonTests(text) {
+    const data = JSON.parse(text);
+    const list = Array.isArray(data) ? data : Array.isArray(data.tests) ? data.tests : [data];
+    if (!list.length) throw new Error('ไม่มีข้อมูลในไฟล์');
+    return list.map(validTest);
+  }
+  function fromCsv(text, fname) {
+    const lines = text.replace(/^﻿/, '').split(/\r?\n/).filter((l) => l.trim());
+    const head = lines.shift().split(',').map((h) => h.trim());
+    const ti = head.indexOf('timestamp');
+    if (ti < 0) throw new Error('CSV ไม่มีคอลัมน์ timestamp');
+    // Accepts "<target>_icmp_ms" / "<target>_tcp_ms", and plain "<target>_ms" as ICMP.
+    const colFor = (tkey, m) => {
+      const i = head.indexOf(`${tkey}_${m}_ms`);
+      return i >= 0 || m !== 'icmp' ? i : head.indexOf(`${tkey}_ms`);
+    };
+    const hasIcmp = INTERNET.some((t) => colFor(t.key, 'icmp') >= 0);
+    const hasTcp = INTERNET.some((t) => colFor(t.key, 'tcp') >= 0);
+    const withRouter = colFor('router', 'icmp') >= 0;
+    if (!hasIcmp && !hasTcp) throw new Error('CSV ไม่มีคอลัมน์ค่าปิง');
+    const mode = hasIcmp && hasTcp ? 'both' : hasTcp ? 'tcp' : 'icmp';
+    const samples = lines.map((l) => {
+      const c = l.split(',');
+      const s = { t: Date.parse(c[ti]) };
+      const shape = { mode, targets: withRouter ? { router: 'router' } : {} };
+      for (const t of targetsOf(shape)) for (const m of methodsFor(shape, t)) {
+        const i = colFor(t.key, m);
+        s[keyOf(shape, t.key, m)] = i >= 0 ? c[i] : null;
+      }
+      return s;
+    });
+    if (!samples.length) throw new Error('CSV ไม่มีข้อมูล');
+    const gaps = samples.slice(1).map((s, i) => s.t - samples[i].t).sort((a, b) => a - b);
+    return validTest({
+      name: fname.replace(/\.csv$/i, ''), mode, targets: withRouter ? { router: 'router' } : {}, startedAt: samples[0].t, endedAt: samples.at(-1).t,
+      intervalMs: gaps.length ? Math.round(gaps[gaps.length >> 1] / 100) * 100 || 1000 : 1000,
+      samples,
+    });
+  }
+
+  // ---------- wiring ----------
+  function renderAll() { renderCards(); drawChart(); updateProgress(); renderHistory(); }
+  function segBind(id, cb) {
+    $(id).addEventListener('click', (e) => {
+      const b = e.target.closest('button'); if (!b || b.disabled) return;
+      $(id).querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b));
+      cb(Number(b.dataset.v));
+    });
+  }
+  segBind('durationSeg', (v) => { duration = v; updateProgress(); });
+  segBind('windowSeg', (v) => { chartWindow = v; drawChart(); });
+  $('startBtn').addEventListener('click', () => running ? stop() : start());
+  $('mode').addEventListener('change', () => { if (!shown()) renderCards(); });
+  $('withRouter').addEventListener('change', () => { if (!shown()) renderCards(); });
+  $('themeBtn').addEventListener('click', () => {
+    const dark = matchMedia('(prefers-color-scheme: dark)').matches;
+    const cur = document.documentElement.dataset.theme || (dark ? 'dark' : 'light');
+    const next = cur === 'dark' ? 'light' : 'dark';
+    document.documentElement.dataset.theme = next;
+    localStorage.setItem('pingdash.theme', next);
+    drawChart();
+  });
+  const savedTheme = localStorage.getItem('pingdash.theme');
+  if (savedTheme) document.documentElement.dataset.theme = savedTheme;
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', drawChart);
+  window.addEventListener('beforeunload', (e) => { if (running) { e.preventDefault(); e.returnValue = ''; } });
+
+  buildCards();
+  renderAll();
+  initHistory();
+  loadRouter();
+})();
+</script>
+</body>
+</html>
